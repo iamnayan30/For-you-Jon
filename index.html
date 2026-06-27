@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Story</title>
+    <style>
+        :root {
+            --bg-color: #0b0b1a;
+            --text-color: #ffffff;
+            --accent-color: #ff4d6d;
+            --font-family: 'Georgia', serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Canvas for stars, constellations and hearts */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Main Container */
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            padding: 20px;
+        }
+
+        /* Story Text Styling */
+        .story-text {
+            text-align: center;
+            font-size: 1.35rem;
+            line-height: 1.8;
+            max-width: 600px;
+            margin-bottom: 20px;
+            opacity: 0;
+            transition: opacity 2s ease;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+            z-index: 5;
+        }
+
+        .story-text p {
+            margin-bottom: 10px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
+
+        .story-text p.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Interactive Area */
+        .stage {
+            position: relative;
+            width: 100%;
+            height: 420px;
+            max-width: 800px;
+            margin: 10px auto;
+        }
+
+        /* Photo Styles */
+        .photo-wrapper {
+            position: absolute;
+            width: 160px;
+            height: 215px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.05);
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 2s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+            cursor: grab;
+            touch-action: none;
+            z-index: 3;
+        }
+
+        .photo-wrapper:active {
+            cursor: grabbing;
+        }
+
+        /* Explicit CSS Fixed Positions to prevent shift triggers */
+        #photo-left {
+            left: 5%;
+            top: 5%;
+        }
+
+        #photo-right {
+            right: 5%;
+            bottom: 5%;
+        }
+
+        /* Merged Target Center Display */
+        #photo-merged {
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 260px;
+            height: 350px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+            border: 6px solid #fff;
+            box-shadow: 0 0 40px rgba(255,255,255,0.2);
+            transition: opacity 2.5s cubic-bezier(0.4, 0, 0.2, 1), transform 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Buttons styling */
+        .btn {
+            background: transparent;
+            color: var(--text-color);
+            border: 1px solid rgba(255,255,255,0.4);
+            padding: 12px 30px;
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.8s ease, transform 0.2s ease;
+            box-shadow: 0 0 15px rgba(255,255,255,0.05);
+            letter-spacing: 1px;
+            z-index: 5;
+        }
+
+        .btn.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .btn:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 20px rgba(255, 77, 109, 0.4);
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            transform: scale(1.03);
+        }
+
+        /* Utility classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-out {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 1.5s ease !important;
+        }
+
+        /* Mobile Scale Optimization */
+        @media (max-width: 600px) {
+            .story-text { font-size: 1.1rem; min-height: 100px; }
+            .photo-wrapper { width: 120px; height: 160px; }
+            #photo-merged { width: 220px; height: 300px; }
+            .stage { height: 380px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Embedded Music Element -->
+    <audio id="bg-music" src="https://www.chosic.com/wp-content/uploads/2020/07/Warm-Memories-Emotional-Inspiring-Piano.mp3" loop></audio>
+
+    <canvas id="spaceCanvas"></canvas>
+
+    <div class="container">
+        <div class="story-text" id="story-box"></div>
+
+        <div class="stage" id="interaction-stage">
+            <div class="photo-wrapper" id="photo-left" style="background-image: url('image_71033c.jpg.jpeg');"></div>
+            <div class="photo-wrapper" id="photo-right" style="background-image: url('image_710341.jpg.jpeg');"></div>
+            <div class="photo-wrapper" id="photo-merged" style="background-image: url('image_715575.jpg.jpeg');"></div>
+        </div>
+
+        <button class="btn" id="action-btn">Find Us ❤️</button>
+    </div>
+
+    <script>
+        // Audio Synthesis Framework for Interactive Sound FX
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playHeartbeat(volume = 0.5) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            [0, 0.12].forEach(delay => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(60, audioCtx.currentTime + delay);
+                osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + delay + 0.15);
+                
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.15);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + 0.16);
+            });
+        }
+
+        function playPianoTone() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const freqs = [261.63, 329.63, 392.00, 493.88, 523.25]; 
+            freqs.forEach((f, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now + (i * 0.04));
+                
+                gain.gain.setValueAtTime(0.12, now + (i * 0.04));
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 4.0);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + (i * 0.04));
+                osc.stop(now + 4.5);
+            });
+        }
+
+        // Particle Canvas Controller
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [], hearts = [];
+        let proximityRatio = 0; 
+        let phase = 'intro'; 
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Star {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * canvas.height;
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = 0;
+                this.size = Math.random() * 1.5 + 0.5;
+                this.speed = Math.random() * 0.3 + 0.1;
+                this.alpha = Math.random() * 0.6 + 0.2;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) this.reset();
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Heart {
+            constructor(x, y) {
+                this.x = x || canvas.width / 2;
+                this.y = y || canvas.height / 2 + 100;
+                this.size = Math.random() * 8 + 6;
+                this.speedY = Math.random() * -1.5 - 0.5;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.008 + 0.004;
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = 'rgba(255, 77, 109, 0.8)';
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.bezierCurveTo(this.x - this.size/2, this.y - this.size/2, this.x - this.size, this.y + this.size/3, this.x, this.y + this.size);
+                ctx.bezierCurveTo(this.x + this.size, this.y + this.size/3, this.x + this.size/2, this.y - this.size/2, this.x, this.y);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        for(let i=0; i<120; i++) stars.push(new Star());
+
+        function drawConstellationLines(p1, p2) {
+            if (proximityRatio < 0.05) return;
+            
+            ctx.save();
+            let segments = 12;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${proximityRatio * 0.4})`;
+            ctx.lineWidth = 1 + proximityRatio * 1.5;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "rgba(255, 255, 255, 0.5)";
+            
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            
+            for (let i = 1; i <= segments; i++) {
+                let t = i / segments;
+                let cx = p1.x + (p2.x - p1.x) * t;
+                let cy = p1.y + (p2.y - p1.y) * t;
+                
+                if (i < segments) {
+                    cx += (Math.sin(Date.now() * 0.005 + i) * 15) * proximityRatio * (1 - t) * t;
+                    cy += (Math.cos(Date.now() * 0.005 + i) * 15) * proximityRatio * (1 - t) * t;
+                }
+                ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(s => { s.update(); s.draw(); });
+
+            if (phase === 'dragging') {
+                const r1 = photoLeft.getBoundingClientRect();
+                const r2 = photoRight.getBoundingClientRect();
+                const p1 = { x: r1.left + r1.width/2, y: r1.top + r1.height/2 };
+                const p2 = { x: r2.left + r2.width/2, y: r2.top + r2.height/2 };
+                drawConstellationLines(p1, p2);
+            }
+
+            if (phase === 'climax' && Math.random() < 0.25) {
+                hearts.push(new Heart(Math.random() * canvas.width, null));
+            }
+            hearts = hearts.filter(h => h.alpha > 0);
+            hearts.forEach(h => { h.update(); h.draw(); });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Narrative Engine
+        const storyBox = document.getElementById('story-box');
+        const actionBtn = document.getElementById('action-btn');
+        const photoLeft = document.getElementById('photo-left');
+        const photoRight = document.getElementById('photo-right');
+        const photoMerged = document.getElementById('photo-merged');
+        
+        let heartbeatInterval;
+        let isDraggingLeft = false;
+        let isDraggingRight = false;
+        let leftPos = { x: 0, y: 0 }, rightPos = { x: 0, y: 0 };
+        let startLeft = { x: 0, y: 0 }, startRight = { x: 0, y: 0 };
+        let maxInitialDistance = 1;
+
+        function updateStoryText(htmlContent) {
+            storyBox.style.opacity = 0;
+            setTimeout(() => {
+                storyBox.innerHTML = htmlContent;
+                storyBox.style.opacity = 1;
+                Array.from(storyBox.children).forEach((child, i) => {
+                    setTimeout(() => child.classList.add('show'), i * 800);
+                });
+            }, 1000);
+        }
+
+        setTimeout(() => { updateStoryText("<p>Once upon a time, there were two little strangers.</p>"); }, 1000);
+
+        setTimeout(() => {
+            photoLeft.style.opacity = '1';
+            photoRight.style.opacity = '1';
+        }, 4500);
+
+        setTimeout(() => {
+            updateStoryText(`
+                <p>They lived different lives.</p>
+                <p>Made different memories.</p>
+                <p>And had absolutely no idea that somewhere in the future...</p>
+                <p>their stories would meet.</p>
+            `);
+        }, 8500);
+
+        setTimeout(() => { actionBtn.classList.add('show'); }, 13500);
+
+        actionBtn.addEventListener('click', () => {
+            // Trigger background music playback sequence
+            const music = document.getElementById('bg-music');
+            if (music) {
+                music.volume = 0.45; 
+                music.play().catch(err => console.log("Audio play blocked by browser sandbox policy rules:", err));
+            }
+
+            actionBtn.classList.add('fade-out');
+            updateStoryText("<p style='font-style: italic; color: rgba(255,255,255,0.7);'>Drag the photos together to meet...</p>");
+            
+            setTimeout(() => {
+                actionBtn.classList.add('hidden');
+                phase = 'dragging';
+                initDragControls();
+            }, 1000);
+        });
+
+        function handleHeartbeatPulse() {
+            if(proximityRatio > 0.1) {
+                playHeartbeat(0.2 + (proximityRatio * 0.6));
+            }
+            clearInterval(heartbeatInterval);
+            let nextPulseRate = Math.max(250, 1200 - (proximityRatio * 1000));
+            heartbeatInterval = setInterval(handleHeartbeatPulse, nextPulseRate);
+        }
+
+        function initDragControls() {
+            const rLeft = photoLeft.getBoundingClientRect();
+            const rRight = photoRight.getBoundingClientRect();
+            const stageRect = document.getElementById('interaction-stage').getBoundingClientRect();
+            
+            leftPos = { x: rLeft.left, y: rLeft.top };
+            rightPos = { x: rRight.left, y: rRight.top };
+
+            // Lock positions explicitly to prevent jumping on drag start
+            photoLeft.style.left = `${rLeft.left - stageRect.left}px`;
+            photoLeft.style.top = `${rLeft.top - stageRect.top}px`;
+            
+            photoRight.style.right = 'auto';
+            photoRight.style.bottom = 'auto';
+            photoRight.style.left = `${rRight.left - stageRect.left}px`;
+            photoRight.style.top = `${rRight.top - stageRect.top}px`;
+
+            maxInitialDistance = Math.hypot(rightPos.x - leftPos.x, rightPos.y - leftPos.y);
+
+            heartbeatInterval = setInterval(handleHeartbeatPulse, 1200);
+
+            photoLeft.addEventListener('pointerdown', (e) => {
+                isDraggingLeft = true;
+                startLeft = { x: e.clientX - leftPos.x, y: e.clientY - leftPos.y };
+                photoLeft.setPointerCapture(e.pointerId);
+            });
+
+            photoRight.addEventListener('pointerdown', (e) => {
+                isDraggingRight = true;
+                startRight = { x: e.clientX - rightPos.x, y: e.clientY - rightPos.y };
+                photoRight.setPointerCapture(e.pointerId);
+            });
+
+            window.addEventListener('pointermove', onGlobalMove);
+            
+            window.addEventListener('pointerup', (e) => {
+                isDraggingLeft = false;
+                isDraggingRight = false;
+            });
+        }
+
+        function onGlobalMove(e) {
+            const stageRect = document.getElementById('interaction-stage').getBoundingClientRect();
+            
+            if (isDraggingLeft) {
+                leftPos.x = e.clientX - startLeft.x;
+                leftPos.y = e.clientY - startLeft.y;
+                photoLeft.style.left = `${leftPos.x - stageRect.left}px`;
+                photoLeft.style.top = `${leftPos.y - stageRect.top}px`;
+            }
+
+            if (isDraggingRight) {
+                rightPos.x = e.clientX - startRight.x;
+                rightPos.y = e.clientY - startRight.y;
+                photoRight.style.left = `${rightPos.x - stageRect.left}px`;
+                photoRight.style.top = `${rightPos.y - stageRect.top}px`;
+            }
+
+            if (isDraggingLeft || isDraggingRight) {
+                let currentDistance = Math.hypot(rightPos.x - leftPos.x, rightPos.y - leftPos.y);
+                let overlapTargetThreshold = window.innerWidth < 600 ? 55 : 85;
+
+                proximityRatio = Math.min(1, Math.max(0, 1 - (currentDistance / maxInitialDistance)));
+
+                photoLeft.style.borderColor = `rgba(255, ${77 + (proximityRatio*100)}, ${109 + (proximityRatio*100)}, ${0.8 + (proximityRatio*0.2)})`;
+                photoRight.style.borderColor = `rgba(255, ${77 + (proximityRatio*100)}, ${109 + (proximityRatio*100)}, ${0.8 + (proximityRatio*0.2)})`;
+
+                if (currentDistance <= overlapTargetThreshold) {
+                    triggerClimaxSystem();
+                }
+            }
+        }
+
+        function triggerClimaxSystem() {
+            phase = 'climax';
+            isDraggingLeft = false;
+            isDraggingRight = false;
+            clearInterval(heartbeatInterval);
+            
+            window.removeEventListener('pointermove', onGlobalMove);
+            photoLeft.style.pointerEvents = 'none';
+            photoRight.style.pointerEvents = 'none';
+            
+            photoLeft.style.opacity = '0.4';
+            photoRight.style.opacity = '0.4';
+            storyBox.style.opacity = '0';
+            
+            setTimeout(() => {
+                playPianoTone();
+                photoLeft.classList.add('fade-out');
+                photoRight.classList.add('fade-out');
+                
+                photoMerged.style.opacity = '1';
+                photoMerged.style.transform = 'translate(-50%, -50%) scale(1.05)';
+                
+                for(let i=0; i<35; i++) {
+                    setTimeout(() => {
+                        hearts.push(new Heart(Math.random() * canvas.width, canvas.height + 20));
+                    }, i * 60);
+                }
+                
+                setTimeout(showFinaleAesthetics, 3500);
+            }, 600);
+        }
+
+        function showFinaleAesthetics() {
+            phase = 'finale';
+            updateStoryText("<p>Maybe we were always just two stories waiting to meet.</p>");
+            
+            setTimeout(() => {
+                storyBox.style.opacity = 0;
+                setTimeout(() => {
+                    updateStoryText(`
+                        <p style='font-size:1.4rem; font-weight:bold; margin-bottom:15px;'>I'm really glad we found each other.</p>
+                        <p style='font-size:1.15rem; font-style:italic; color:rgba(255,255,255,0.85); font-weight:normal; max-width:480px; line-height:1.6;'>
+                            I hope and pray you achieve everything you ever dream of in life.
+                        </p>
+                    `);
+                    setTimeout(() => {
+                        actionBtn.innerText = "❤️ Keep Making Memories";
+                        actionBtn.className = "btn show";
+                        actionBtn.addEventListener('click', finalizeTheEndEvent, { once: true });
+                    }, 4000);
+                }, 1000);
+            }, 5000);
+        }
+
+        function finalizeTheEndEvent() {
+            actionBtn.className = "btn fade-out";
+            photoMerged.style.opacity = "0.15";
+            photoMerged.style.transform = "translate(-50%, -50%) scale(0.95)";
+            
+            updateStoryText(`
+                <p style='font-size: 1.8rem; letter-spacing: 2px; font-style: italic; margin-bottom: 10px;'>To be continued...</p>
+                <p style='font-size: 1.2rem; font-style: italic; color: rgba(255,255,255,0.7); font-weight: normal;'>from Nayan</p>
+            `);
+            
+            setTimeout(() => { actionBtn.classList.add('hidden'); }, 1500);
+        }
+    </script>
+</body>
+</html>
